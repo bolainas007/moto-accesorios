@@ -1,0 +1,133 @@
+<!DOCTYPE html><html lang="es"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Inventario MIJ">
+<title>Inventario MIJ</title>
+<style>
+:root{--bg:#fff;--tx:#1a1a1a;--mu:#6b7280;--cd:#f3f4f6;--bd:#e5e7eb;--rj:#c0392b;--bj:#ffd9d9;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media(prefers-color-scheme:dark){:root:not([data-theme=light]){--bg:#1e1e1e;--tx:#e8e8e8;--mu:#9ca3af;--cd:#2b2b2b;--bd:#3a3d40;--bj:#5c2323;color-scheme:dark}}
+:root[data-theme=dark]{--bg:#1e1e1e;--tx:#e8e8e8;--mu:#9ca3af;--cd:#2b2b2b;--bd:#3a3d40;--bj:#5c2323;color-scheme:dark}
+*{box-sizing:border-box}body{margin:0;font:16px/1.4 system-ui,-apple-system,sans-serif;background:var(--bg);color:var(--tx)}
+main{padding:12px 14px 90px;max-width:720px;margin:auto}
+nav{position:fixed;left:0;right:0;bottom:0;display:flex;background:var(--cd);border-top:1px solid var(--bd);padding-bottom:env(safe-area-inset-bottom,0px)}
+nav button{flex:1;background:none;border:0;color:var(--mu);padding:8px 0;font-size:11px;border-radius:0}nav b{display:block;font-size:20px}nav .on{color:var(--rj)}
+input,select,textarea{width:100%;padding:10px;margin:4px 0;border:1px solid var(--bd);border-radius:8px;background:var(--bg);color:var(--tx);font:inherit}
+button{padding:11px 14px;border:0;border-radius:8px;background:var(--rj);color:#fff;font:inherit;cursor:pointer}button.g{background:var(--cd);color:var(--tx)}
+.pr{width:100%;margin:8px 0}.row{display:flex;gap:8px;margin:8px 0;align-items:center}.row>*{flex:1}.col button{display:block;width:100%;margin:6px 0;text-align:left}
+.k{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:8px}.k div,.it{background:var(--cd);border-radius:10px;padding:10px 12px}
+.k small,.it small{display:block;color:var(--mu);font-size:12px}.k b{font-size:20px}
+.it{display:flex;justify-content:space-between;gap:8px;margin:6px 0;align-items:center}.low{background:var(--bj)}.rt{text-align:right}.mu{color:var(--mu)}
+.g2{display:grid;grid-template-columns:1fr 1fr;gap:0 8px}label{display:block;font-size:13px;color:var(--mu)}label.ck{display:flex;gap:8px;align-items:center;font-size:15px}.ck input{width:auto}
+dialog{width:min(94vw,520px);max-height:88vh;overflow:auto;border:0;border-radius:14px;background:var(--bg);color:var(--tx);padding:16px}dialog::backdrop{background:#0008}
+.er{color:#e03131;min-height:1em;margin-top:6px}.s{padding:4px 10px}
+.ts{position:fixed;left:50%;bottom:90px;transform:translateX(-50%);background:#222;color:#fff;padding:10px 14px;border-radius:8px;z-index:99}
+.cb{position:fixed;left:14px;right:14px;bottom:calc(64px + env(safe-area-inset-bottom,0px));width:auto;max-width:692px;margin:auto}
+.lg{max-width:360px;margin:12vh auto;padding:0 20px}table{width:100%;border-collapse:collapse}td{padding:4px;border-bottom:1px solid var(--bd)}td:last-child{text-align:right}
+.ENTRADA{color:#2b8a3e}.SALIDA{color:#e03131}.AJUSTE{color:#b08800}.sc{max-height:55vh;overflow:auto}
+@media print{body>*:not(dialog){display:none!important}dialog{position:static;max-height:none;box-shadow:none}.np{display:none}}
+</style></head><body>
+<div id="app"></div><dialog id="dg"></dialog>
+<script>
+const g=k=>{try{return localStorage.getItem(k)}catch(e){return null}},st=(k,v)=>{try{localStorage.setItem(k,v);return 1}catch(e){return 0}};
+const $=s=>document.querySelector(s),dg=$("#dg"),CATS=["Cascos","Intercomunicadores","Calcomanías","Otros"];
+const esc=s=>String(s??"").replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+const fmt=n=>"$"+Math.round(n||0).toLocaleString("de-DE"),norm=s=>String(s||"").toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g,"");
+const now=()=>{const d=new Date(),p=n=>String(n).padStart(2,"0");return d.getFullYear()+"-"+p(d.getMonth()+1)+"-"+p(d.getDate())+" "+p(d.getHours())+":"+p(d.getMinutes())};
+const N0={nombre:"Motoaccesorios MIJ",nit:"",direccion:"",ciudad:"",telefono:"",prefijo:"MIJ",iva:0};
+let D;try{D=JSON.parse(g("mij"))}catch(e){}
+D=D||{p:[],m:[],v:[],id:1,vid:1};D.vid=D.vid||1;D.n={...N0,...D.n};
+let tab="inv",F={q:"",c:"",b:0},sq="",cart=[],CL={c:"",d:"",t:""},iv=+D.n.iva>0,AF,tries=0,lock=0;
+const E=t=>{const e=$("#er")||{};e.textContent=t},LE=t=>{$("#le").textContent=t};
+const sv=()=>{if(!st("mij",JSON.stringify(D)))E("No se pudo guardar: el navegador bloqueó el almacenamiento.")};
+const P=id=>D.p.find(p=>p.id==id),nm=p=>p.nombre+(p.talla?" "+p.talla:""),pr=p=>Math.round(p.venta||0);
+const op=h=>{dg.innerHTML=h+'<div id="er" class="er"></div>';if(!dg.open)dg.showModal()};
+const ask=(t,f)=>{AF=f;op(`<p>${t}</p><div class="row"><button class="g" onclick="dg.close()">Cancelar</button><button onclick="dg.close();AF()">Aceptar</button></div>`)};
+function tst(t){const e=document.createElement("div");e.className="ts";e.textContent=t;document.body.append(e);setTimeout(()=>e.remove(),2500)}
+function num(t,int){t=String(t||"").trim().replace(/[$\s]/g,"")||"0";
+ if(t.includes(",")&&t.includes("."))t=t.lastIndexOf(",")>t.lastIndexOf(".")?t.replace(/\./g,"").replace(",","."):t.replace(/,/g,"");
+ else if(/^\d{1,3}([.,]\d{3})+$/.test(t))t=t.replace(/[.,]/g,"");else t=t.replace(",",".");
+ const v=Number(t);if(isNaN(v))throw Error("«"+t+"» no es un número válido.");if(v<0)throw Error("No se permiten números negativos.");return int?Math.round(v):v}
+const mov=(p,t,c,mo)=>{D.m.unshift({f:now(),n:nm(p),t,c,mo});if(D.m.length>3000)D.m.length=3000};
+function move(p,t,c,mo){let n;if(t=="AJUSTE")n=c;else if(c<=0)throw Error("La cantidad debe ser mayor que cero.");
+ else if(t=="SALIDA"){if(c>p.stock)throw Error("No hay suficiente stock (hay "+p.stock+").");n=p.stock-c}else n=p.stock+c;p.stock=n;mov(p,t,c,mo)}
+const tot=()=>{const s=cart.reduce((a,c)=>a+pr(P(c.id))*c.c,0),pc=iv?+D.n.iva||0:0,i=Math.round(s*pc/100);return{s,pc,i,t:s+i}};
+
+/* ---------- acceso ---------- */
+async function hash(c,salt){const k=await crypto.subtle.importKey("raw",new TextEncoder().encode(c),"PBKDF2",false,["deriveBits"]);
+ const b=await crypto.subtle.deriveBits({name:"PBKDF2",hash:"SHA-256",salt:Uint8Array.from(atob(salt),x=>x.charCodeAt(0)),iterations:310000},k,256);return btoa(String.fromCharCode(...new Uint8Array(b)))}
+function login(){const c=!g("mij_a");$("#app").innerHTML=`<div class="lg"><h2>MOTOACCESORIOS MIJ</h2><p class="mu">${c?"Crea tu usuario (cuenta del dueño, solo se crea una vez)":"Inicia sesión"}</p><input id="u" placeholder="Usuario" autocomplete="username"><input id="p" type="password" placeholder="Contraseña" autocomplete="${c?"new-password":"current-password"}">${c?'<input id="p2" type="password" placeholder="Repite la contraseña">':'<label class="ck"><input id="k" type="checkbox"> Mantener sesión (30 días)</label>'}<div id="le" class="er"></div><button class="pr" onclick="go()">${c?"Crear usuario":"Ingresar"}</button></div>`}
+async function go(){try{const u=$("#u").value.trim(),p=$("#p").value,A=JSON.parse(g("mij_a")||"null");
+ if(!A){if(u.length<3)return LE("El usuario debe tener al menos 3 caracteres.");if(p.length<8)return LE("La contraseña debe tener al menos 8 caracteres.");if(p!==$("#p2").value)return LE("Las contraseñas no coinciden.");
+  const s=btoa(String.fromCharCode(...crypto.getRandomValues(new Uint8Array(16))));st("mij_a",JSON.stringify({u,s,h:await hash(p,s)}));try{sessionStorage.ses=1}catch(e){}return enter()}
+ const w=Math.ceil((lock-Date.now())/1000);if(w>0)return LE("Demasiados intentos. Espera "+w+" s.");
+ if(u.toLowerCase()==A.u.toLowerCase()&&await hash(p,A.s)==A.h){tries=0;if($("#k").checked)st("mij_s",Date.now()+2592e6);else try{sessionStorage.ses=1}catch(e){}return enter()}
+ if(++tries>=5){tries=0;lock=Date.now()+3e4;return LE("Demasiados intentos. Espera 30 s.")}LE("Usuario o contraseña incorrectos.");$("#p").value=""}catch(e){LE("Error: "+e.message)}}
+function enter(){$("#app").innerHTML=`<main id="v"></main><nav>${[["inv","📦","Inventario"],["ven","🛒","Vender"],["vts","🧾","Ventas"],["mas","⋯","Más"]].map(a=>`<button id="t_${a[0]}" onclick="tabTo('${a[0]}')"><b>${a[1]}</b>${a[2]}</button>`).join("")}</nav>`;tabTo("inv")}
+function tabTo(t){tab=t;document.querySelectorAll("nav button").forEach(b=>b.classList.toggle("on",b.id=="t_"+t));({inv,ven,vts,mas})[t]()}
+
+/* ---------- inventario ---------- */
+function inv(){const r=D.p.reduce((a,p)=>(a.u+=p.stock,a.v+=p.stock*p.costo,a.b+=p.stock<=p.min?1:0,a),{u:0,v:0,b:0});
+$("#v").innerHTML=`<div class="k"><div><small>Referencias</small><b>${D.p.length}</b></div><div><small>Unidades</small><b>${r.u}</b></div><div><small>Valor (costo)</small><b>${fmt(r.v)}</b></div><div><small>Stock bajo</small><b style="color:#e03131">${r.b}</b></div></div>
+<input id="q" placeholder="🔍 Buscar por nombre, marca o color" value="${esc(F.q)}" oninput="F.q=this.value;lst()">
+<div class="row"><select onchange="F.c=this.value;lst()"><option value="">Todos</option>${CATS.map(c=>`<option ${F.c==c?"selected":""}>${c}</option>`).join("")}</select><label class="ck"><input type="checkbox" ${F.b?"checked":""} onchange="F.b=this.checked;lst()"> Solo stock bajo</label></div>
+<button class="pr" onclick="pf()">＋ Nuevo producto</button><div id="l"></div>`;lst()}
+function lst(){const q=norm(F.q),a=D.p.filter(p=>(!q||norm(p.nombre+" "+p.marca+" "+p.color).includes(q))&&(!F.c||p.categoria==F.c)&&(!F.b||p.stock<=p.min)).sort((a,b)=>a.categoria.localeCompare(b.categoria)||a.nombre.localeCompare(b.nombre));
+$("#l").innerHTML=a.map(p=>`<div class="it ${p.stock<=p.min?"low":""}" onclick="pm(${p.id})"><div><b>${esc(nm(p))}</b><small>${esc([p.categoria,p.marca,p.color,p.ubicacion].filter(Boolean).join(" · "))}</small></div><div class="rt"><b>${p.stock} u.</b><small>${fmt(p.venta)}</small></div></div>`).join("")||'<p class="mu">Sin productos.</p>'}
+function pm(id){const p=P(id);op(`<h3>${esc(nm(p))}</h3><p class="mu">Stock: <b>${p.stock}</b> · mín. ${p.min}<br>Costo ${fmt(p.costo)} · Venta ${fmt(p.venta)}</p><div class="row"><button onclick="qm(${id},'SALIDA')">−1 Vender</button><button onclick="qm(${id},'ENTRADA')">＋1 Sumar</button></div><div class="row"><button onclick="mv(${id})">⇅ Mover stock</button><button onclick="pf(${id})">✎ Editar</button></div><div class="row"><button class="g" onclick="del(${id})">🗑 Eliminar</button><button class="g" onclick="dg.close()">Cerrar</button></div>`)}
+function qm(id,t){try{move(P(id),t,1,t=="SALIDA"?"Venta":"Compra");sv();tabTo(tab);pm(id)}catch(e){E(e.message)}}
+function mv(id){const p=P(id);op(`<h3>${esc(p.nombre)}</h3><p class="mu">Stock actual: ${p.stock}</p><select id="mt"><option>ENTRADA<option>SALIDA<option>AJUSTE</select><label>Cantidad (en AJUSTE es el stock final)<input id="mc" inputmode="numeric" value="1"></label><label>Motivo<input id="mm" placeholder="Compra, venta, daño, devolución…"></label><div class="row"><button class="g" onclick="pm(${id})">Volver</button><button onclick="sm(${id})">Registrar</button></div>`)}
+function sm(id){try{move(P(id),$("#mt").value,num($("#mc").value,1),$("#mm").value.trim());sv();dg.close();tabTo(tab)}catch(e){E(e.message)}}
+function del(id){const p=P(id);ask(`¿Eliminar «${esc(nm(p))}»? El historial de movimientos se conserva.`,()=>{D.p=D.p.filter(x=>x.id!=id);sv();tabTo(tab)})}
+function pf(id){const p=id?P(id):{categoria:CATS[0],stock:0,min:2},f=(k,l,t="")=>`<label>${l}<input id="f_${k}" value="${esc(p[k]??"")}" ${t}></label>`;
+op(`<h3>${id?"Editar":"Nuevo"} producto</h3>${f("nombre","Nombre")}<label>Categoría<select id="f_categoria">${CATS.map(c=>`<option ${p.categoria==c?"selected":""}>${c}</option>`).join("")}</select></label><div class="g2">${f("marca","Marca")}${f("talla","Talla")}${f("color","Color / diseño")}${f("ubicacion","Ubicación")}${f("costo","Precio costo",'inputmode="decimal"')}${f("venta","Precio venta",'inputmode="decimal"')}${f("stock","Stock inicial",id?"disabled":'inputmode="numeric"')}${f("min","Stock mínimo",'inputmode="numeric"')}</div><div class="row"><button class="g" onclick="dg.close()">Cancelar</button><button onclick="sf(${id||0})">Guardar</button></div>`)}
+function sf(id){try{const v=k=>$("#f_"+k).value.trim(),d={nombre:v("nombre"),categoria:v("categoria"),marca:v("marca"),talla:v("talla"),color:v("color"),ubicacion:v("ubicacion"),costo:num(v("costo")),venta:num(v("venta")),min:num(v("min"),1)};
+ if(!d.nombre)throw Error("Escribe el nombre del producto.");
+ if(id)Object.assign(P(id),d);else{d.stock=num(v("stock"),1);d.id=D.id++;D.p.push(d);if(d.stock)mov(d,"ENTRADA",d.stock,"Stock inicial")}sv();dg.close();tabTo(tab)}catch(e){E(e.message)}}
+
+/* ---------- ventas ---------- */
+function ven(){$("#v").innerHTML=`<input id="q" placeholder="🔍 Buscar producto para vender" value="${esc(sq)}" oninput="sq=this.value;vl()"><div id="l"></div><button class="pr cb" id="cb" onclick="cd()"></button>`;vl();cb()}
+function vl(){const q=norm(sq);$("#l").innerHTML=D.p.filter(p=>!q||norm(p.nombre+" "+p.marca+" "+p.color).includes(q)).sort((a,b)=>a.nombre.localeCompare(b.nombre)).map(p=>`<div class="it" onclick="ad(${p.id})"><div><b>${esc(nm(p))}</b><small>${esc([p.marca,p.color].filter(Boolean).join(" · "))} · stock ${p.stock}</small></div><div class="rt"><b>${fmt(p.venta)}</b><small>toca para agregar</small></div></div>`).join("")||'<p class="mu">Sin productos.</p>'}
+function cb(){cart=cart.filter(c=>P(c.id));const b=$("#cb");if(b)b.textContent=`🛒 Carrito (${cart.reduce((a,c)=>a+c.c,0)}) · ${fmt(tot().t)}`}
+function ad(id){const p=P(id),c=cart.find(x=>x.id==id),n=(c?c.c:0)+1;if(!(p.venta>0))return tst(p.nombre+" no tiene precio de venta. Edítalo en Inventario.");if(n>p.stock)return tst("Solo hay "+p.stock+" unidades.");c?c.c=n:cart.push({id,c:1});cb();tst("Agregado: "+nm(p))}
+function cq(id,d){const c=cart.find(x=>x.id==id),n=c.c+d,p=P(id);if(n<=0)cart=cart.filter(x=>x!=c);else if(n>p.stock)tst("Solo hay "+p.stock+" unidades.");else c.c=n;cd();cb()}
+function cd(){cb();const t=tot();op(`<h3>Carrito</h3>${cart.map(c=>{const p=P(c.id);return `<div class="it"><div><b>${esc(nm(p))}</b><small>${fmt(p.venta)} c/u</small></div><div class="rt"><button class="s" onclick="cq(${c.id},-1)">−</button> ${c.c} <button class="s" onclick="cq(${c.id},1)">＋</button></div></div>`}).join("")||'<p class="mu">Vacío. Toca productos para agregarlos.</p>'}
+<input placeholder="Cliente (vacío = Consumidor final)" value="${esc(CL.c)}" oninput="CL.c=this.value"><input placeholder="Cédula / NIT (opcional)" value="${esc(CL.d)}" oninput="CL.d=this.value"><input placeholder="Teléfono (opcional)" value="${esc(CL.t)}" oninput="CL.t=this.value">
+${+D.n.iva>0?`<label class="ck"><input type="checkbox" ${iv?"checked":""} onchange="iv=this.checked;cd()"> Sumar IVA (${D.n.iva}%)</label>`:""}
+<p>Subtotal: ${fmt(t.s)}${t.pc?` · IVA: ${fmt(t.i)}`:""}</p><h2>TOTAL: ${fmt(t.t)}</h2><div class="row"><button class="g" onclick="dg.close()">Seguir</button><button onclick="gn()">🧾 Generar factura</button></div>`)}
+function gn(){if(!cart.length)return E("Agrega al menos un producto.");ask(`Total a cobrar: <b>${fmt(tot().t)}</b>. ¿Generar la factura?`,doVenta)}
+function doVenta(){try{const t=tot(),it=cart.map(c=>{const p=P(c.id);if(c.c>p.stock)throw Error("No hay suficiente stock de "+p.nombre+" (hay "+p.stock+").");return{p,c:c.c,pr:pr(p)}});
+ const nu=D.n.prefijo+"-"+String(D.vid).padStart(6,"0"),v={id:D.vid++,num:nu,f:now(),cl:CL.c.trim()||"Consumidor final",d:CL.d.trim(),t:CL.t.trim(),s:t.s,pc:t.pc,i:t.i,tt:t.t,it:it.map(x=>({d:nm(x.p),c:x.c,pr:x.pr,t:x.pr*x.c}))};
+ it.forEach(x=>{x.p.stock-=x.c;mov(x.p,"SALIDA",x.c,"Venta "+nu)});D.v.unshift(v);sv();cart=[];CL={c:"",d:"",t:""};tabTo(tab);fac(v.id)}catch(e){op("<p>"+esc(e.message)+'</p><button onclick="dg.close()">Cerrar</button>')}}
+function fac(id){const v=D.v.find(x=>x.id==id),n=D.n;op(`<div id="fb"><h3>${esc(n.nombre)}</h3><p class="mu">${[n.nit&&"NIT: "+n.nit,n.direccion,n.ciudad,n.telefono&&"Tel: "+n.telefono].filter(Boolean).map(esc).join("<br>")}</p><p><b>FACTURA DE VENTA</b><br>N.º ${esc(v.num)}<br>${esc(v.f)}</p><p><b>Cliente:</b> ${esc(v.cl)}${v.d?"<br><b>Documento:</b> "+esc(v.d):""}${v.t?"<br><b>Teléfono:</b> "+esc(v.t):""}</p><table>${v.it.map(i=>`<tr><td>${esc(i.d)}</td><td>${i.c} × ${fmt(i.pr)}</td><td>${fmt(i.t)}</td></tr>`).join("")}</table><p class="rt">Subtotal ${fmt(v.s)}${v.i?"<br>IVA ("+v.pc+"%) "+fmt(v.i):""}<br><b>TOTAL ${fmt(v.tt)}</b></p><p class="mu">Gracias por su compra. Documento comercial interno; no sustituye la factura electrónica de venta validada por la DIAN.</p></div><div class="row np"><button class="g" onclick="dg.close()">Cerrar</button><button onclick="print()">🖨 Imprimir / PDF</button></div>`)}
+function vts(){$("#v").innerHTML=`<p class="mu">${D.v.length} ventas · total vendido: ${fmt(D.v.reduce((a,v)=>a+v.tt,0))}</p>`+(D.v.slice(0,300).map(v=>`<div class="it" onclick="fac(${v.id})"><div><b>${esc(v.num)}</b><small>${esc(v.f)} · ${esc(v.cl)}</small></div><div class="rt"><b>${fmt(v.tt)}</b></div></div>`).join("")||'<p class="mu">Aún no hay ventas.</p>')}
+
+/* ---------- más ---------- */
+function mas(){$("#v").innerHTML=`<h3>👤 ${esc((JSON.parse(g("mij_a")||"{}")).u||"")}</h3><div class="col"><button onclick="neg()">🏪 Datos del negocio</button><button onclick="his()">🕘 Historial de movimientos</button><button onclick="bk()">💾 Copia de seguridad / importar</button><button onclick="pw()">🔑 Cambiar contraseña</button><button onclick="th()">🌓 Tema claro / oscuro</button><button class="g" onclick="out()">⏻ Cerrar sesión</button></div>`}
+function th(){const h=document.documentElement,d=h.dataset.theme?h.dataset.theme=="dark":matchMedia("(prefers-color-scheme:dark)").matches;h.dataset.theme=d?"light":"dark";st("mij_t",h.dataset.theme)}
+function out(){ask("¿Cerrar la sesión?",()=>{st("mij_s",0);try{sessionStorage.removeItem("ses")}catch(e){}login()})}
+function neg(){const f=(k,l)=>`<label>${l}<input id="n_${k}" value="${esc(D.n[k]??"")}"></label>`;op(`<h3>Datos del negocio</h3>${f("nombre","Nombre del negocio")}${f("nit","NIT / Cédula")}${f("direccion","Dirección")}${f("ciudad","Ciudad")}${f("telefono","Teléfono")}${f("prefijo","Prefijo de factura (ej. MIJ)")}${f("iva","IVA (%) — 0 si no cobras IVA")}<div class="row"><button class="g" onclick="dg.close()">Cancelar</button><button onclick="sn()">Guardar</button></div>`)}
+function sn(){try{const d={};for(const k of["nombre","nit","direccion","ciudad","telefono","prefijo","iva"])d[k]=$("#n_"+k).value.trim();if(!d.nombre||!d.prefijo)throw Error("El nombre y el prefijo son obligatorios.");d.iva=num(d.iva||"0");if(d.iva>100)throw Error("El IVA debe estar entre 0 y 100.");D.n=d;iv=d.iva>0;sv();dg.close()}catch(e){E(e.message)}}
+function his(){op(`<h3>Historial</h3><div class="sc">${D.m.slice(0,200).map(m=>`<div class="it"><div><b>${esc(m.n)}</b><small>${esc(m.f)} · ${esc(m.mo)}</small></div><div class="rt"><b class="${m.t}">${m.t} ${m.c}</b></div></div>`).join("")||'<p class="mu">Vacío.</p>'}</div><div class="row"><button class="g" onclick="dg.close()">Cerrar</button><button class="g" onclick="ask('Se borrarán TODOS los movimientos. El stock no cambia. ¿Continuar?',()=>{D.m=[];sv()})">Borrar historial</button></div>`)}
+function pw(){op(`<h3>Cambiar contraseña</h3><input id="w0" type="password" placeholder="Contraseña actual"><input id="w1" type="password" placeholder="Nueva contraseña (mín. 8)"><input id="w2" type="password" placeholder="Repite la nueva"><div class="row"><button class="g" onclick="dg.close()">Cancelar</button><button onclick="spw()">Cambiar</button></div>`)}
+async function spw(){try{const A=JSON.parse(g("mij_a")),n=$("#w1").value;if(await hash($("#w0").value,A.s)!=A.h)return E("La contraseña actual no es correcta.");if(n.length<8)return E("La nueva contraseña debe tener al menos 8 caracteres.");if(n!==$("#w2").value)return E("Las contraseñas no coinciden.");A.h=await hash(n,A.s);st("mij_a",JSON.stringify(A));st("mij_s",0);dg.close();tst("Contraseña actualizada.")}catch(e){E(e.message)}}
+
+/* ---------- copias e importación ---------- */
+function bk(){op(`<h3>Copia de seguridad</h3><p class="mu">Genera el texto y guárdalo (Notas, Archivos, WhatsApp…). Para restaurar una copia o importar el CSV del programa de PC, pega el texto o elige el archivo y toca Cargar.</p><textarea id="tx" rows="6"></textarea><div class="row"><button onclick="gb()">Copia (JSON)</button><button onclick="gc()">Exportar CSV</button></div><div class="row"><button class="g" onclick="cp()">Copiar</button><button class="g" onclick="sh()">Compartir</button></div><input type="file" id="fi" accept=".json,.csv,.txt" onchange="fl(this)"><button class="pr" onclick="ld()">⭳ Cargar lo pegado (restaurar / importar)</button><button class="g pr" onclick="dg.close()">Cerrar</button>`)}
+const gb=()=>{$("#tx").value=JSON.stringify(D)};
+function gc(){$("#tx").value="Producto;Categoría;Marca;Talla;Color;Stock;Mín.;Costo;Venta;Ubic.\n"+D.p.map(p=>[p.nombre,p.categoria,p.marca,p.talla,p.color,p.stock,p.min,p.costo,p.venta,p.ubicacion].map(x=>String(x??"").replace(/;/g,",")).join(";")).join("\n")}
+function cp(){const t=$("#tx");t.select();try{navigator.clipboard.writeText(t.value);tst("Copiado")}catch(e){}}
+async function sh(){try{await navigator.share({title:"Inventario MIJ",text:$("#tx").value})}catch(e){E("No se pudo compartir; usa Copiar.")}}
+function fl(i){i.files[0]&&i.files[0].text().then(t=>$("#tx").value=t)}
+function ld(){const t=$("#tx").value.trim().replace(/^\uFEFF/,"");if(!t)return E("No hay nada para cargar.");
+ try{if(t[0]=="{"){const o=JSON.parse(t);if(!Array.isArray(o.p)||!Array.isArray(o.m))throw Error("El texto no es una copia válida.");
+  ask("Esto reemplazará TODO el inventario actual por el de la copia (se guarda antes una copia automática). ¿Continuar?",()=>{st("mij_prev",JSON.stringify(D));D={v:[],vid:1,...o};D.n={...N0,...D.n};D.id=Math.max(D.id||1,...D.p.map(p=>p.id+1));sv();tabTo(tab)})}
+ else{const ls=t.split(/\r?\n/).filter(x=>x.trim()),h=ls[0].split(";").map(x=>norm(x.trim())),ix=k=>h.findIndex(x=>x.startsWith(k));
+  const C={nombre:ix("producto"),categoria:ix("categ"),marca:ix("marca"),talla:ix("talla"),color:ix("color"),stock:ix("stock"),min:ix("min"),costo:ix("costo"),venta:ix("venta"),ubicacion:ix("ubic")};
+  if(C.nombre<0)throw Error("El CSV debe tener una columna «Producto».");
+  const rows=ls.slice(1).map(l=>{const c=l.split(";"),v=k=>C[k]<0?"":(c[C[k]]||"").trim();return{nombre:v("nombre"),categoria:CATS.includes(v("categoria"))?v("categoria"):"Otros",marca:v("marca"),talla:v("talla"),color:v("color"),ubicacion:v("ubicacion"),stock:num(v("stock"),1),min:C.min<0?2:num(v("min"),1),costo:num(v("costo")),venta:num(v("venta"))}}).filter(r=>r.nombre);
+  ask(`Se agregarán ${rows.length} productos al inventario actual. ¿Continuar?`,()=>{rows.forEach(r=>{r.id=D.id++;D.p.push(r);if(r.stock)mov(r,"ENTRADA",r.stock,"Importado")});sv();tabTo(tab)})}}catch(e){E(e.message)}}
+
+/* ---------- inicio ---------- */
+{const t=g("mij_t");if(t)document.documentElement.dataset.theme=t;let ok;try{ok=sessionStorage.ses}catch(e){}
+g("mij_a")&&(g("mij_s")>Date.now()||ok)?enter():login()}
+</script></body></html>
